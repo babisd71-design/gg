@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Αντιστοίχιση Γεωγραφικού Γλωσσαρίου - Χαράλαμπος Διαμαντής</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background-color: #f0f9ff;
+  margin: 0;
+  padding: 20px;
+  text-align: center;
+}
+h1 {
+  color: #0077b6;
+}
+.instructions {
+  background: #caf0f8;
+  padding: 10px;
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+.container {
+  display: flex;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.column {
+  width: 45%;
+  min-width: 250px;
+}
+.card {
+  background: white;
+  border: 2px solid #0096c7;
+  border-radius: 10px;
+  padding: 10px;
+  margin: 10px;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+.card.correct {
+  background-color: #b9fbc0;
+  border-color: #2d6a4f;
+  cursor: default;
+}
+.card.wrong {
+  background-color: #ffccd5;
+  border-color: #d00000;
+  cursor: default;
+}
+button {
+  background-color: #0077b6;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 16px;
+}
+button:hover {
+  background-color: #023e8a;
+}
+#result {
+  font-size: 18px;
+  margin-top: 20px;
+  font-weight: bold;
+}
+.footer {
+  margin-top: 30px;
+  font-style: italic;
+  color: #555;
+}
+</style>
+</head>
+<body>
+
+<h1>Αντιστοίχιση Όρων - Γεωγραφικό Γλωσσάριο</h1>
+<div class="instructions">
+  <p>🧭 Οδηγίες: Αντιστοίχισε κάθε όρο με τον σωστό ορισμό πατώντας πρώτα έναν όρο και μετά έναν ορισμό. Οι σωστές απαντήσεις γίνονται πράσινες. Δεν μπορείς να αλλάξεις επιλογή μετά. Στο τέλος δες τη βαθμολογία σου στα 10!</p>
+</div>
+
+<div class="container">
+  <div class="column" id="terms"></div>
+  <div class="column" id="definitions"></div>
+</div>
+
+<div id="result"></div>
+<button id="restart" style="display:none;">Ξαναπροσπάθησε για την τελειότητα!</button>
+
+<div class="footer">Δημιουργός: Χαράλαμπος Διαμαντής</div>
+
+<script>
+const allPairs = [
+  { term: "Απεικόνιση", def: "Η ακριβής αναπαράσταση ή περιγραφή ενός αντικειμένου." },
+  { term: "Χάρτης", def: "Η απεικόνιση των στοιχείων ενός τοπίου με σύμβολα σε μια συγκεκριμένη χρονική στιγμή." },
+  { term: "Κλίμακα", def: "Αριθμός που δείχνει πόσες φορές μικρότερη είναι μία απόσταση πάνω στο χάρτη από την πραγματική της στο έδαφος." },
+  { term: "Χαρτογράφος", def: "Ο επιστήμονας που ασχολείται με την κατασκευή των χαρτών." },
+  { term: "Προσανατολισμός", def: "Προσδιορισμός θέσης ή κατεύθυνσης με βάση τα σημεία του ορίζοντα." },
+  { term: "Πυξίδα", def: "Όργανο που δείχνει πάντα το Βορρά με τη μαγνητική του βελόνα." },
+  { term: "Υπόμνημα", def: "Σημείωμα όπου εξηγούνται τα σύμβολα και τα χρώματα ενός χάρτη." },
+  { term: "Τίτλος", def: "Η ονομασία του χάρτη που δείχνει το περιεχόμενό του." },
+  { term: "Γεωμορφολογικός χάρτης", def: "Παρουσιάζει τα βουνά, τις πεδιάδες, τους ποταμούς και τις λίμνες μιας περιοχής." },
+  { term: "Πολιτικός χάρτης", def: "Παρουσιάζει τα όρια, τις πρωτεύουσες και άλλες ανθρώπινες κατασκευές." }
+];
+
+let selectedTerm = null;
+let correctCount = 0;
+let total = 5;
+let currentPairs = [];
+
+function shuffle(array) {
+  return array.sort(() => Math.random() - 0.5);
+}
+
+function startGame() {
+  document.getElementById("result").textContent = "";
+  document.getElementById("restart").style.display = "none";
+  correctCount = 0;
+  selectedTerm = null;
+
+  currentPairs = shuffle([...allPairs]).slice(0, total);
+
+  const termsDiv = document.getElementById("terms");
+  const defsDiv = document.getElementById("definitions");
+  termsDiv.innerHTML = "";
+  defsDiv.innerHTML = "";
+
+  currentPairs.forEach((pair, i) => {
+    const t = document.createElement("div");
+    t.className = "card";
+    t.textContent = pair.term;
+    t.dataset.index = i;
+    t.onclick = () => selectTerm(t);
+    termsDiv.appendChild(t);
+  });
+
+  shuffle([...currentPairs]).forEach((pair, i) => {
+    const d = document.createElement("div");
+    d.className = "card";
+    d.textContent = pair.def;
+    d.dataset.index = currentPairs.findIndex(p => p.def === pair.def);
+    d.onclick = () => selectDef(d);
+    defsDiv.appendChild(d);
+  });
+}
+
+function selectTerm(card) {
+  if (card.classList.contains("correct") || card.classList.contains("wrong")) return;
+  selectedTerm = card;
+}
+
+function selectDef(card) {
+  if (!selectedTerm || card.classList.contains("correct") || card.classList.contains("wrong")) return;
+
+  const termIndex = selectedTerm.dataset.index;
+  const defIndex = card.dataset.index;
+
+  if (termIndex === defIndex) {
+    selectedTerm.classList.add("correct");
+    card.classList.add("correct");
+    correctCount++;
+  } else {
+    selectedTerm.classList.add("wrong");
+    card.classList.add("wrong");
+  }
+
+  selectedTerm.onclick = null;
+  card.onclick = null;
+  selectedTerm = null;
+
+  checkEnd();
+}
+
+function checkEnd() {
+  const answered = document.querySelectorAll(".card.correct, .card.wrong").length / 2;
+  if (answered === total) {
+    const score = (correctCount / total) * 10;
+    if (correctCount === total) {
+      document.getElementById("result").textContent = `🎉 Συγχαρητήρια! Όλα σωστά! Βαθμολογία: ${score.toFixed(1)}/10`;
+    } else {
+      document.getElementById("result").textContent = `Ξαναπροσπάθησε για την τελειότητα! Βαθμολογία: ${score.toFixed(1)}/10`;
+      document.getElementById("restart").style.display = "inline-block";
+    }
+  }
+}
+
+document.getElementById("restart").onclick = startGame;
+startGame();
+</script>
+</body>
+</html>
